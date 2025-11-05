@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytorchexample"
+version = "1.0.0"
+description = "Federated Learning with PyTorch and Flower (支持Non-IID)"
+license = "Apache-2.0"
+dependencies = [
+    "flwr[simulation]>=1.22.0",
+    "torch==2.8.0",
+    "torchvision==0.23.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "flwrlabs"
+
+[tool.flwr.app.components]
+serverapp = "pytorchexample.server_app:app"
+clientapp = "pytorchexample.client_app:app"
+
+[tool.flwr.app.config]
+num-server-rounds =3   # 联邦学习总轮数
+fraction-evaluate = 0.5   # 每轮参与评估的客户端比例
+local-epochs = 4          # 客户端本地训练轮次
+learning-rate = 0.05     # 学习率
+batch-size = 128           # 批大小
+alpha = 0.5               # Non-IID程度（0.1=高异质性，0.5=中，1.0=低）
+k = 4                     # 触发聚合的最小客户端更新数量（新增）
+num-supernodes = 10  # 与[tool.flwr.federations.local-simulation]中的配置一致
+
+[tool.flwr.federations]
+default = "local-simulation"
+
+[tool.flwr.federations.local-simulation]    # 本地模拟联邦学习
+options.num-supernodes = 10  # 客户端数量
+
+[tool.flwr.federations.local-simulation-gpu]    # 本地模拟联邦学习（GPU加速）
+options.num-supernodes = 10
+options.backend.client-resources.num-cpus = 2
+options.backend.client-resources.num-gpus = 0.2     # 每个客户端分配0.2个GPU
